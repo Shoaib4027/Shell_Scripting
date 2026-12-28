@@ -5,7 +5,7 @@
 --   SYSTEM-NAMED = generated partition names, OTHER PARTITION, NOT PARTITIONED.
 -- The last row is the total.
 set lines 220 pages 1000
-col bucket for a18
+col month_name for a18
 with seg as (
  select s.segment_type, s.bytes/power(1024,3) gb,
         upper(coalesce(l.partition_name, ls.subpartition_name, s.partition_name)) part
@@ -35,7 +35,7 @@ y as (
              when segment_type like '%TABLE%' or segment_type='CLUSTER' then 'DATA'
              else 'OTHER' end typ
  from x)
-select case when grouping(bucket)=1 then 'TOTAL' else bucket end bucket,
+select case when grouping(bucket)=1 then 'TOTAL' else bucket end month_name,
        count(*) segments,
        round(sum(case when typ='DATA'  then gb else 0 end)) data_gb,
        round(sum(case when typ='INDEX' then gb else 0 end)) index_gb,
