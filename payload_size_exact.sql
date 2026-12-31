@@ -10,7 +10,7 @@
 -- The hints stop the optimizer replicating the log table to every PX server
 -- when its statistics are stale. Assumes the details side is the smaller one.
 -- Sizes are uncompressed data bytes, not disk usage.
--- Usage: sqlplus / as sysdba @payload_size_exact.sql
+-- Usage (in the PDB): @payload_size_exact.sql
 
 set verify off
 set linesize 200 pagesize 200 trimspool on
