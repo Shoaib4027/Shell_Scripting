@@ -1,10 +1,11 @@
--- Estimated input and output payload size per API for 1 to 10 December, 1% sample.
+-- Input and output payload size per API for 1 to 10 December, all rows (no sample).
 -- Run in the PDB. One query, creates no table.
 -- REQUEST_DATE_TIME is an assumed column name. Check the partition key first:
 --   select name, column_name from dba_part_key_columns
 --   where  owner = 'IIBARCH' and name in ('API_LOG_26Q4','API_DETAILS_26Q4');
 -- URN is not unique, so details are reduced to one row per URN before the join.
--- Results are multiplied by 100 because the sample is 1%.
+-- Reads every long payload value, so run time grows with the number of days.
+-- Try one day first. Change the dates in both places.
 set linesize 200 pagesize 200
 set timing on
 column api_name format a40
@@ -13,7 +14,7 @@ with k as (
   select urn, count(*) as cnt,
          sum(nvl(lengthb(input_data),0))  as in_b,
          sum(nvl(lengthb(output_data),0)) as out_b
-  from   IIBARCH.API_DETAILS_26Q4 partition (DEC_26) sample block (1)
+  from   IIBARCH.API_DETAILS_26Q4 partition (DEC_26)
   where  request_date_time >= date '2026-12-01'
   and    request_date_time <  date '2026-12-11'
   group  by urn
@@ -34,12 +35,12 @@ select /*+ parallel(32) */
        case when lo = hi then lo
             when lo is null then '(no API name)'
             else '(several APIs)' end                       as api_name,
-       100 * sum(cnt)                                       as est_rows,
-       round(100 * sum(in_b)  / power(1024,3), 2)           as est_input_gb,
-       round(100 * sum(out_b) / power(1024,3), 2)           as est_output_gb,
-       round(100 * sum(in_b + out_b) / power(1024,3), 2)    as est_total_gb
+       sum(cnt)                                             as row_cnt,
+       round(sum(in_b)  / power(1024,3), 2)           as input_gb,
+       round(sum(out_b) / power(1024,3), 2)           as output_gb,
+       round(sum(in_b + out_b) / power(1024,3), 2)    as total_gb
 from   u
 group  by case when lo = hi then lo
                when lo is null then '(no API name)'
                else '(several APIs)' end
-order  by est_total_gb desc;
+order  by total_gb desc;
