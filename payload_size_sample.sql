@@ -1,8 +1,6 @@
 -- Input and output payload size per API for 1 to 10 December, all rows (no sample).
 -- Run in the PDB. One query, creates no table.
--- REQUEST_DATE_TIME is an assumed column name. Check the partition key first:
---   select name, column_name from dba_part_key_columns
---   where  owner = 'IIBARCH' and name in ('API_LOG_26Q4','API_DETAILS_26Q4');
+-- Filters both tables on CREATION_DATE_TIME, a TIMESTAMP column in both.
 -- URN is not unique, so details are reduced to one row per URN before the join.
 -- Reads every long payload value, so run time grows with the number of days.
 -- Try one day first. Change the dates in both places.
@@ -15,8 +13,8 @@ with k as (
          sum(nvl(lengthb(input_data),0))  as in_b,
          sum(nvl(lengthb(output_data),0)) as out_b
   from   IIBARCH.API_DETAILS_26Q4 partition (DEC_26)
-  where  request_date_time >= date '2026-12-01'
-  and    request_date_time <  date '2026-12-11'
+  where  creation_date_time >= timestamp '2026-12-01 00:00:00'
+  and    creation_date_time <  timestamp '2026-12-11 00:00:00'
   group  by urn
 ),
 u as (
@@ -27,8 +25,8 @@ u as (
          min(a.api_name) as lo, max(a.api_name) as hi
   from   k, IIBARCH.API_LOG_26Q4 partition (DEC_26) a
   where  a.urn = k.urn
-  and    a.request_date_time >= date '2026-12-01'
-  and    a.request_date_time <  date '2026-12-11'
+  and    a.creation_date_time >= timestamp '2026-12-01 00:00:00'
+  and    a.creation_date_time <  timestamp '2026-12-11 00:00:00'
   group  by k.urn, k.cnt, k.in_b, k.out_b
 )
 select /*+ parallel(32) */
