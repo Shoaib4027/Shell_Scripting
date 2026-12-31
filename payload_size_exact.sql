@@ -1,3 +1,5 @@
+-- DO NOT RUN AS IS: URN is not unique, so this join multiplies duplicate rows,
+-- inflates the sizes and may never finish. Use payload_size_sample.sql.
 -- Exact input and output payload size per API, December partition.
 -- Run in the PDB. Heavy: check free temp and free PX servers first.
 set linesize 200 pagesize 200
